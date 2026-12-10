@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<!-- Source of docs/figures/hero-light.png and hero-dark.png.
+     Serve the repo root (python3 -m http.server), open /docs/figures/src/hero.html (add ?dark for the dark one),
+     and screenshot #canvas at 2x. Phone 1 loads the real quiz page (quiz-example.html: the page the build embeds in SKILL.md, with the name Alex filled in),
+     phone 3 the real life-game page (life-game-example.html, the same page the build embeds in SKILL.md); phone 2 is an illustration of Duet's messages. -->
+<html lang="en"><head><meta charset="utf-8"><title>Life Plan hero</title>
+<style>
+  :root{ --bg:#ffffff; --ink:#1C1C1A; --ink2:#6B6B66; --frame:#1C1C1A; --accent:#5B5BD6; --chip:#EEEEF9; }
+  .dark{ --bg:#0d1117; --ink:#e6edf3; --ink2:#9198a1; --frame:#30363d; --accent:#8b8cf0; --chip:#1d2033; }
+  body{ margin:0; background:var(--bg); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif; }
+  #canvas{ width:1400px; padding:56px 0 48px; display:flex; justify-content:center; gap:76px; background:var(--bg); }
+  .col{ width:340px; display:flex; flex-direction:column; align-items:center; }
+  .step{ display:flex; align-items:center; gap:12px; margin-bottom:22px; }
+  .num{ width:44px; height:44px; border-radius:50%; background:var(--accent); color:#fff; font-weight:800; font-size:24px; display:grid; place-items:center; }
+  .cap{ font-size:27px; font-weight:750; color:var(--ink); letter-spacing:-.01em; }
+  .sub{ font-size:20px; color:var(--ink2); margin-top:20px; text-align:center; line-height:1.35; }
+  .phone{ width:340px; height:690px; border:11px solid var(--frame); border-radius:48px; overflow:hidden; background:#FAFAF7; position:relative; box-shadow:0 18px 50px rgba(0,0,0,.14); }
+  .phone iframe{ width:340px; height:690px; border:0; display:block; }
+  /* phone 2: an illustration of Duet's messages, not a real screenshot */
+  .chat{ height:100%; display:flex; flex-direction:column; background:#fff; font-size:15px; color:#1C1C1A; }
+  .chat-head{ padding:22px 18px 14px; border-bottom:1px solid #ECECE6; font-weight:750; font-size:17px; }
+  .chat-head span{ display:block; font-weight:500; font-size:12.5px; color:#8A8A84; margin-top:2px; }
+  .msgs{ padding:14px 14px; display:flex; flex-direction:column; gap:9px; }
+  .t{ font-size:11.5px; color:#9C9C96; text-align:center; margin:6px 0 0; }
+  .b{ max-width:84%; padding:10px 13px; border-radius:18px; line-height:1.4; }
+  .in{ background:#F1F1EC; align-self:flex-start; border-bottom-left-radius:6px; }
+  .out{ background:#5B5BD6; color:#fff; align-self:flex-end; border-bottom-right-radius:6px; }
+  .in b{ font-weight:700; }
+  .tag{ align-self:center; font-size:11.5px; color:#8A8A84; background:#F4F4F0; border-radius:99px; padding:3px 10px; margin-top:4px; }
+</style></head>
+<body>
+<div id="canvas">
+  <div class="col">
+    <div class="step"><div class="num">1</div><div class="cap">Take a short quiz</div></div>
+    <div class="phone"><iframe id="f1" src="quiz-example.html" scrolling="no"></iframe></div>
+    <div class="sub">Find your strengths and<br>what to work on first</div>
+  </div>
+  <div class="col">
+    <div class="step"><div class="num">2</div><div class="cap">Duet checks in daily</div></div>
+    <div class="phone"><div class="chat">
+      <div class="chat-head">Life Plan<span>Claude Duet · example messages</span></div>
+      <div class="msgs">
+        <div class="t">08:00</div>
+        <div class="b in"><b>Good morning, Alex ☀️</b><br>Today, after dinner: delete one tempting app from your home screen.<br>No reply needed.</div>
+        <div class="t">21:45</div>
+        <div class="b in">Did you do it?<br>1 done · 2 small version · 3 not today</div>
+        <div class="b out">1</div>
+        <div class="b in">Four days in a row, your best yet. You just reached level 2 🎉</div>
+        <div class="tag">Sunday: your week and one fix</div>
+      </div>
+    </div></div>
+    <div class="sub">One small step a day.<br>One tap to answer.</div>
+  </div>
+  <div class="col">
+    <div class="step"><div class="num">3</div><div class="cap">Level up as you go</div></div>
+    <div class="phone"><iframe id="f3" src="life-game-example.html" scrolling="no"></iframe></div>
+    <div class="sub">Watch your life game<br>grow with every win</div>
+  </div>
+</div>
+<script>
+  if (new URLSearchParams(location.search).has("dark")) document.documentElement.className = "dark";
+  // Phone 1 shows question 22 of the quiz. S, IT and render are top-level in the page, so reach them
+  // through the page's own eval. Rendering saves nothing; only answering would.
+  document.getElementById("f1").addEventListener("load", e => {
+    e.target.contentWindow.eval("S = {n: 'Alex', o: IT.map((_, i) => i), v: IT.map(() => 3), p: 21, d: false}; S.v[21] = null; render();");
+  });
+</script>
+</body></html>

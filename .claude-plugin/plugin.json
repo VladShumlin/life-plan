@@ -1,0 +1,24 @@
+{
+  "$schema": "https://anthropic.com/claude-code/plugin.schema.json",
+  "name": "life-plan",
+  "version": "1.1.0",
+  "description": "Life Plan: say \"Start my Life Plan\" in Claude Duet. It runs a short quiz, picks one quest for your weakest stat, checks in every day, levels you up, celebrates small wins, and keeps your life game as an artifact. One quest at a time, never shaming.",
+  "author": {
+    "name": "Vlad Shumlin",
+    "url": "https://github.com/vladshumlin"
+  },
+  "homepage": "https://github.com/vladshumlin/life-plan#readme",
+  "repository": "https://github.com/vladshumlin/life-plan",
+  "license": "MIT",
+  "keywords": [
+    "habits",
+    "accountability",
+    "coaching",
+    "self-improvement",
+    "wellbeing",
+    "duet"
+  ],
+  "skills": [
+    "./skills/life-plan-coach"
+  ]
+}

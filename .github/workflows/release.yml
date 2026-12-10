@@ -1,0 +1,37 @@
+name: Release
+
+# Push a tag that matches "version" in .claude-plugin/plugin.json (for example v1.1.0) to publish a
+# GitHub Release with the skill zip attached: the life-plan-coach folder with SKILL.md and its two pages.
+# The README's "skill file" link downloads it from the latest Release.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0  # the build pins the page links to the commit that holds them
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Tag matches the plugin version
+        run: |
+          v=$(node -p 'require("./.claude-plugin/plugin.json").version')
+          if [ "$GITHUB_REF_NAME" != "v$v" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match version $v in .claude-plugin/plugin.json"
+            exit 1
+          fi
+      - run: node scripts/build-skill.mjs
+      - name: Skill matches index.html (quiz page, scoring key, quests)
+        run: node scripts/test-score.mjs
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/*-coach.zip --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes

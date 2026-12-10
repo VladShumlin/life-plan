@@ -1,0 +1,1127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Life Plan — make your life better, one quest at a time</title>
+<meta name="claude:search" content="Life Plan is a free self-reflection quiz built like a game character sheet. You answer 73 short questions and get 21 stats, six attributes, a class and a quest for your weakest stat. Claude Duet then coaches you one quest at a time, and you level up as you go. It resembles a personality test, a habit tracker and an RPG character screen.">
+<meta name="description" content="A free character sheet for your real life: 73 questions, 21 stats, a class, and one quest at a time to make your life better. Claude Duet checks in with you every day.">
+<meta property="og:title" content="Life Plan — make your life better, one quest at a time">
+<meta property="og:description" content="Map your personality, drive, skills and wellbeing like a game character, then level up one quest at a time with Claude Duet. Free, about 15 minutes.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧭</text></svg>">
+<style>
+  :root{
+    --bg:#FAFAF7; --card:#FFFFFF; --ink:#1C1C1A; --ink2:#6B6B66; --ink3:#9C9C96;
+    --line:#E9E9E3; --accent:#5B5BD6; --accent2:#2BB8A3; --gold:#D9A441;
+    --soft:#F1F1FB; --soft2:#EAF7F4; --danger:#C75C5C;
+    --r:16px; --shadow:0 1px 2px rgba(20,20,18,.04), 0 8px 24px rgba(20,20,18,.06);
+  }
+  *{box-sizing:border-box; margin:0; padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    background:var(--bg); color:var(--ink); line-height:1.55;
+    -webkit-font-smoothing:antialiased; min-height:100vh;
+  }
+  .wrap{max-width:720px; margin:0 auto; padding:24px 20px 80px}
+  .screen{display:none; animation:fadeIn .35s ease}
+  .screen.active{display:block}
+  @keyframes fadeIn{from{opacity:0; transform:translateY(8px)} to{opacity:1; transform:none}}
+  @keyframes pop{0%{transform:scale(.92)} 60%{transform:scale(1.04)} 100%{transform:scale(1)}}
+
+  /* ---------- top bar ---------- */
+  .topbar{
+    position:sticky; top:0; z-index:10; background:rgba(250,250,247,.92);
+    backdrop-filter:blur(8px); border-bottom:1px solid var(--line);
+    display:none; padding:10px 0;
+  }
+  .topbar.visible{display:block}
+  .topbar-inner{max-width:720px; margin:0 auto; padding:0 20px}
+  .topbar-row{display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:8px}
+  .act-label{font-size:12px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--ink2)}
+  .xp-pill{
+    font-size:12px; font-weight:700; color:var(--accent); background:var(--soft);
+    border-radius:999px; padding:4px 12px; white-space:nowrap; transition:transform .2s;
+  }
+  .xp-pill.bump{animation:pop .35s ease}
+  .pbar{height:6px; background:var(--line); border-radius:999px; overflow:hidden}
+  .pbar > div{
+    height:100%; width:0%; border-radius:999px;
+    background:linear-gradient(90deg,var(--accent),var(--accent2));
+    transition:width .35s ease;
+  }
+
+  /* ---------- typography & cards ---------- */
+  h1{font-size:34px; line-height:1.15; letter-spacing:-.02em; font-weight:800}
+  h2{font-size:24px; letter-spacing:-.01em; font-weight:750}
+  h3{font-size:17px; font-weight:700}
+  .muted{color:var(--ink2)}
+  .small{font-size:13px}
+  .tiny{font-size:12px; color:var(--ink3)}
+  .card{
+    background:var(--card); border:1px solid var(--line); border-radius:var(--r);
+    box-shadow:var(--shadow); padding:24px;
+  }
+  .badge{
+    display:inline-block; font-size:11px; font-weight:700; letter-spacing:.08em;
+    text-transform:uppercase; color:var(--accent); background:var(--soft);
+    padding:4px 10px; border-radius:999px;
+  }
+  .badge.teal{color:var(--accent2); background:var(--soft2)}
+  .badge.gold{color:#9A7320; background:#FBF3E2}
+
+  /* ---------- buttons ---------- */
+  .btn{
+    display:inline-flex; align-items:center; justify-content:center; gap:8px;
+    font-family:inherit; font-size:15px; font-weight:650; cursor:pointer;
+    border-radius:12px; padding:13px 26px; border:1px solid transparent;
+    transition:transform .12s ease, box-shadow .12s ease, background .12s;
+  }
+  .btn:active{transform:scale(.98)}
+  .btn-primary{background:var(--ink); color:#fff}
+  .btn-primary:hover{box-shadow:0 6px 18px rgba(28,28,26,.22); transform:translateY(-1px)}
+  .btn-ghost{background:transparent; color:var(--ink2); border-color:var(--line)}
+  .btn-ghost:hover{background:#F4F4F0; color:var(--ink)}
+  .btn-row{display:flex; gap:10px; flex-wrap:wrap; align-items:center}
+
+  /* ---------- welcome ---------- */
+  .hero{text-align:center; padding:48px 0 28px}
+  .hero .logo{
+    width:72px; height:72px; margin:0 auto 20px; border-radius:22px;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));
+    display:flex; align-items:center; justify-content:center; font-size:34px;
+    box-shadow:0 10px 30px rgba(91,91,214,.3);
+  }
+  .hero p.sub{font-size:17px; color:var(--ink2); max-width:480px; margin:14px auto 0}
+  .feature-grid{display:grid; grid-template-columns:repeat(2,1fr); gap:12px; margin:28px 0}
+  .feature{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px}
+  .feature .fi{font-size:22px; margin-bottom:6px}
+  .feature b{display:block; font-size:14px; margin-bottom:2px}
+  .feature span{font-size:12.5px; color:var(--ink2); line-height:1.45; display:block}
+  .science-note{
+    margin-top:18px; padding:14px 16px; background:var(--soft2); border-radius:12px;
+    font-size:13px; color:#1E6B5F; line-height:1.5;
+  }
+
+  /* ---------- character creation ---------- */
+  .name-input{
+    width:100%; font-family:inherit; font-size:18px; font-weight:600; color:var(--ink);
+    padding:14px 16px; border:1.5px solid var(--line); border-radius:12px;
+    background:var(--card); outline:none; transition:border .15s;
+  }
+  .name-input:focus{border-color:var(--accent)}
+  .avatar-grid{display:grid; grid-template-columns:repeat(6,1fr); gap:10px; margin-top:10px}
+  .avatar{
+    aspect-ratio:1; display:flex; align-items:center; justify-content:center;
+    font-size:26px; background:var(--card); border:1.5px solid var(--line);
+    border-radius:14px; cursor:pointer; transition:all .12s;
+  }
+  .avatar:hover{transform:translateY(-2px); border-color:var(--ink3)}
+  .avatar.selected{border-color:var(--accent); background:var(--soft); box-shadow:0 0 0 3px rgba(91,91,214,.15)}
+  .label{display:block; font-size:13px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--ink2); margin:22px 0 8px}
+
+  /* ---------- act intro ---------- */
+  .act-intro{text-align:center; padding:40px 0}
+  .act-num{font-size:13px; font-weight:700; letter-spacing:.18em; text-transform:uppercase; color:var(--accent); margin-bottom:10px}
+  .act-icon{font-size:44px; margin-bottom:14px}
+  .act-intro p{max-width:460px; margin:12px auto 0; color:var(--ink2)}
+  .act-basis{margin-top:18px; font-size:12.5px; color:var(--ink3)}
+
+  /* ---------- question ---------- */
+  .qcard{padding:36px 28px; min-height:300px; display:flex; flex-direction:column; justify-content:center}
+  .qnum{font-size:12.5px; font-weight:600; color:var(--ink3); margin-bottom:14px}
+  .qtext{font-size:23px; font-weight:700; line-height:1.35; letter-spacing:-.01em; margin-bottom:30px}
+  .likert{display:grid; grid-template-columns:repeat(5,1fr); gap:8px}
+  .lk{
+    font-family:inherit; cursor:pointer; background:var(--card); border:1.5px solid var(--line);
+    border-radius:12px; padding:14px 6px 12px; text-align:center; transition:all .12s;
+  }
+  .lk:hover{transform:translateY(-2px); border-color:var(--ink3)}
+  .lk .ln{display:block; font-size:17px; font-weight:800; color:var(--ink); margin-bottom:3px}
+  .lk .lt{display:block; font-size:10.5px; line-height:1.25; color:var(--ink2)}
+  .lk.selected{border-color:var(--accent); background:var(--soft); box-shadow:0 0 0 3px rgba(91,91,214,.14)}
+  .lk.selected .ln{color:var(--accent)}
+  .qfoot{display:flex; justify-content:space-between; align-items:center; margin-top:18px}
+  .back-link{font-size:13.5px; color:var(--ink3); cursor:pointer; background:none; border:none; font-family:inherit; padding:6px}
+  .back-link:hover{color:var(--ink)}
+  .key-hint{font-size:12px; color:var(--ink3)}
+
+  /* ---------- toast ---------- */
+  .toast{
+    position:fixed; left:50%; bottom:28px; transform:translateX(-50%) translateY(20px);
+    background:var(--ink); color:#fff; font-size:14px; font-weight:600;
+    padding:12px 22px; border-radius:999px; opacity:0; pointer-events:none;
+    transition:all .3s ease; z-index:50; box-shadow:0 10px 30px rgba(0,0,0,.25);
+    white-space:nowrap;
+  }
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(0)}
+
+  /* ---------- results ---------- */
+  .char-card{
+    background:linear-gradient(135deg,#FFFFFF 0%,#F7F7FF 60%,#F0FAF8 100%);
+    border:1px solid var(--line); border-radius:20px; box-shadow:var(--shadow);
+    padding:30px 26px; text-align:center; position:relative; overflow:hidden;
+  }
+  .char-avatar{
+    width:84px; height:84px; margin:0 auto 14px; border-radius:26px; font-size:42px;
+    background:#fff; border:1px solid var(--line); display:flex; align-items:center;
+    justify-content:center; box-shadow:var(--shadow);
+  }
+  .char-name{font-size:26px; font-weight:800; letter-spacing:-.02em}
+  .char-class{font-size:15px; color:var(--accent); font-weight:700; margin-top:4px}
+  .char-tag{font-size:13px; color:var(--ink2); margin-top:6px; max-width:430px; margin-left:auto; margin-right:auto}
+  .char-stats-row{display:flex; justify-content:center; gap:26px; margin-top:20px; flex-wrap:wrap}
+  .cs{text-align:center}
+  .cs b{display:block; font-size:22px; font-weight:800}
+  .cs span{font-size:11px; font-weight:600; letter-spacing:.07em; text-transform:uppercase; color:var(--ink3)}
+
+  .section-title{display:flex; align-items:center; gap:10px; margin:34px 0 14px}
+  .section-title h2{font-size:19px}
+  .section-title .si{font-size:20px}
+
+  .radar-wrap{display:flex; justify-content:center; padding:10px 0}
+  canvas#radar{max-width:100%}
+
+  .attr-block{margin-bottom:14px}
+  .attr-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:10px}
+  .attr-head .ah-left{display:flex; align-items:center; gap:10px}
+  .attr-head .ai{font-size:20px}
+  .attr-head h3{font-size:15.5px}
+  .lvl-pill{
+    font-size:11.5px; font-weight:800; color:#fff; border-radius:8px; padding:3px 9px;
+    background:var(--accent);
+  }
+  .statbar{margin:9px 0}
+  .statbar .sb-row{display:flex; justify-content:space-between; font-size:13px; margin-bottom:4px}
+  .statbar .sb-name{font-weight:600}
+  .statbar .sb-val{color:var(--ink2); font-variant-numeric:tabular-nums}
+  .sb-track{height:8px; background:var(--line); border-radius:999px; overflow:hidden}
+  .sb-fill{height:100%; border-radius:999px; width:0%; transition:width .8s cubic-bezier(.2,.7,.3,1)}
+
+  .trait-row{padding:14px 0; border-bottom:1px solid var(--line)}
+  .trait-row:last-child{border-bottom:none}
+  .trait-top{display:flex; justify-content:space-between; align-items:baseline; margin-bottom:6px}
+  .trait-top b{font-size:14.5px}
+  .trait-top span{font-size:12px; color:var(--ink3)}
+  .trait-desc{font-size:13.5px; color:var(--ink2); margin-top:7px; line-height:1.5}
+  .spectrum{position:relative; height:8px; background:linear-gradient(90deg,#EDEDE8,#E2E2F5); border-radius:999px; margin-top:4px}
+  .spectrum .dot{
+    position:absolute; top:50%; width:16px; height:16px; border-radius:50%;
+    background:var(--accent); border:3px solid #fff; box-shadow:0 1px 4px rgba(0,0,0,.25);
+    transform:translate(-50%,-50%);
+  }
+
+  .quest{border:1px solid var(--line); border-radius:14px; padding:18px; margin-bottom:12px; background:var(--card)}
+  .quest-head{display:flex; align-items:center; gap:10px; margin-bottom:8px}
+  .quest-head .qi{font-size:20px}
+  .quest-head b{font-size:15px}
+  .quest p{font-size:13.5px; color:var(--ink2); line-height:1.55}
+  .quest ul{margin:8px 0 0 18px; font-size:13.5px; color:var(--ink); line-height:1.6}
+  .quest .qwhy{margin-top:8px; font-size:12px; color:var(--ink3); font-style:italic}
+  .quest.chosen{border-color:var(--accent); box-shadow:0 0 0 3px rgba(91,91,214,.14)}
+  .pick-btn{margin-top:12px; font:inherit; font-size:13px; font-weight:700; padding:8px 14px; border-radius:10px; border:1.5px solid var(--line); background:var(--card); color:var(--ink); cursor:pointer}
+  .pick-btn:hover{border-color:var(--accent)}
+  .quest.chosen .pick-btn{background:var(--accent); border-color:var(--accent); color:#fff}
+  .coach{border:1.5px solid var(--accent); background:linear-gradient(180deg,var(--soft),var(--card) 60%)}
+  .coach p{font-size:14px; color:var(--ink2)}
+  .coach ol{margin:14px 0 4px 20px; font-size:14px; line-height:1.6}
+  .coach li{margin-bottom:12px}
+  .coach li b{color:var(--ink)}
+  .coach a{color:var(--accent); font-weight:700}
+  .coach select{font:inherit; font-size:13.5px; padding:6px 10px; border-radius:10px; border:1.5px solid var(--line); background:var(--card); margin-left:6px}
+  .coach .btn{margin-top:8px}
+  .coach .loop{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:14px 0 6px}
+  .coach .loop div{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px; font-size:12.5px; color:var(--ink2)}
+  .coach .loop b{display:block; font-size:13px; color:var(--ink)}
+  @media (max-width:560px){ .coach .loop{grid-template-columns:1fr} }
+
+  .strength{display:flex; gap:12px; align-items:flex-start; padding:12px 0; border-bottom:1px solid var(--line)}
+  .strength:last-child{border-bottom:none}
+  .strength .sicon{font-size:20px; line-height:1.4}
+  .strength b{font-size:14.5px; display:block}
+  .strength span{font-size:13px; color:var(--ink2)}
+
+  details.science{margin-top:30px; border:1px solid var(--line); border-radius:14px; background:var(--card)}
+  details.science summary{padding:16px 20px; font-weight:700; font-size:14.5px; cursor:pointer; list-style:none; display:flex; align-items:center; gap:8px}
+  details.science summary::-webkit-details-marker{display:none}
+  details.science .sci-body{padding:0 20px 18px; font-size:13.5px; color:var(--ink2); line-height:1.6}
+  details.science .sci-body h4{font-size:13px; color:var(--ink); margin:12px 0 4px}
+  details.science .sci-body ul{margin-left:18px}
+
+  .warn{margin-top:14px; padding:12px 16px; background:#FBF3E2; border-radius:12px; font-size:13px; color:#7A5A14}
+
+  .footer-actions{margin-top:30px; display:flex; gap:10px; flex-wrap:wrap; justify-content:center}
+
+  /* ---------- responsive ---------- */
+  @media (max-width:560px){
+    h1{font-size:28px}
+    .qtext{font-size:19px}
+    .qcard{padding:26px 18px}
+    .likert{grid-template-columns:repeat(5,1fr); gap:5px}
+    .lk{padding:11px 3px 9px}
+    .lk .lt{font-size:9px}
+    .feature-grid{grid-template-columns:1fr 1fr}
+    .avatar-grid{grid-template-columns:repeat(4,1fr)}
+    .char-stats-row{gap:18px}
+  }
+
+  /* ---------- print ---------- */
+  @media print{
+    body{background:#fff}
+    .topbar,.footer-actions,.no-print{display:none !important}
+    .card,.char-card,.quest{box-shadow:none; border-color:#ddd}
+    .wrap{padding:0; max-width:100%}
+    details.science{display:block}
+    details.science summary{display:none}
+    details.science .sci-body{display:block}
+  }
+  .example-banner{background:var(--soft); border:1px solid var(--line); border-radius:var(--r); padding:12px 16px; margin-bottom:16px; font-size:14px; text-align:center}
+  .example-banner a{color:var(--accent); font-weight:650}
+  .copybox{position:fixed; inset:0; background:rgba(0,0,0,.35); display:grid; place-items:center; padding:16px; z-index:50}
+  .copybox .card{max-width:560px; width:100%}
+  .copybox textarea{width:100%; height:220px; margin:10px 0; font:13px/1.4 ui-monospace,Menlo,monospace; border:1px solid var(--line); border-radius:10px; padding:10px}
+</style>
+</head>
+<body>
+
+<div class="topbar" id="topbar">
+  <div class="topbar-inner">
+    <div class="topbar-row">
+      <span class="act-label" id="actLabel">Act I</span>
+      <span class="xp-pill" id="xpPill">0 XP</span>
+    </div>
+    <div class="pbar"><div id="pfill"></div></div>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <!-- ============ WELCOME ============ -->
+  <section class="screen active" id="s-welcome">
+    <div class="hero">
+      <div class="logo">🧭</div>
+      <h1>Life Plan</h1>
+      <p class="sub"><b>Make your life better, one quest at a time.</b> A science-based map of your personality, skills, and wellbeing — built like a character sheet. Answer honestly, discover your build, and get training quests to level up.</p>
+    </div>
+    <div class="feature-grid">
+      <div class="feature"><div class="fi">🧬</div><b>Your Nature</b><span>The Big Five — the most validated model of personality in psychology.</span></div>
+      <div class="feature"><div class="fi">🔥</div><b>Your Drive</b><span>Grit, self-control, confidence, and growth mindset — the engine of progress.</span></div>
+      <div class="feature"><div class="fi">⚒️</div><b>Your Craft</b><span>Seven life skills employers and life itself demand most (WEF 2025).</span></div>
+      <div class="feature"><div class="fi">🌱</div><b>Your Compass</b><span>Wellbeing, purpose, and relationships — the foundation everything stands on.</span></div>
+    </div>
+    <div class="card" style="text-align:center">
+      <p style="font-size:14.5px"><b>73 questions · ~15–20 minutes</b></p>
+      <p class="small muted" style="margin-top:6px">One question at a time. Use keys 1–5 for speed. Your progress is saved automatically on this device.</p>
+      <div style="margin-top:18px"><button class="btn btn-primary" onclick="App.toCreate()">Begin Your Quest →</button></div>
+      <p class="small" style="margin-top:12px"><a href="#example">👀 See an example result first</a></p>
+      <div id="resumeBox" style="display:none; margin-top:12px">
+        <button class="btn btn-ghost" id="resumeBtn">Resume saved run</button>
+      </div>
+    </div>
+    <div class="science-note">🔬 <b>Grounded in research:</b> items are based on public-domain and widely validated instruments — the Big Five (Mini-IPIP), Grit, Self-Control, Self-Efficacy, Growth Mindset, Satisfaction with Life, PERMA wellbeing, and Self-Determination Theory. This is a self-reflection tool, not a clinical assessment.</div>
+  </section>
+
+  <!-- ============ CREATE ============ -->
+  <section class="screen" id="s-create">
+    <div style="padding-top:30px">
+      <span class="badge">Character Creation</span>
+      <h2 style="margin-top:12px">Forge your character</h2>
+      <p class="muted" style="margin-top:6px">This character is you — as you actually are today, not as you wish to be. Honest answers make an accurate map.</p>
+      <label class="label" for="heroName">Character name</label>
+      <input class="name-input" id="heroName" maxlength="24" placeholder="e.g. Alex the Curious" autocomplete="off">
+      <label class="label">Choose your sigil</label>
+      <div class="avatar-grid" id="avatarGrid"></div>
+      <div class="btn-row" style="margin-top:28px">
+        <button class="btn btn-primary" onclick="App.startQuiz()">Enter Act I →</button>
+        <button class="btn btn-ghost" onclick="App.show('s-welcome')">Back</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ ACT INTRO ============ -->
+  <section class="screen" id="s-act">
+    <div class="act-intro">
+      <div class="act-num" id="aiNum"></div>
+      <div class="act-icon" id="aiIcon"></div>
+      <h2 id="aiTitle"></h2>
+      <p id="aiDesc"></p>
+      <div class="act-basis" id="aiBasis"></div>
+      <div style="margin-top:30px"><button class="btn btn-primary" id="aiBtn">Start →</button></div>
+    </div>
+  </section>
+
+  <!-- ============ QUESTION ============ -->
+  <section class="screen" id="s-quiz">
+    <div class="card qcard">
+      <div class="qnum" id="qnum"></div>
+      <div class="qtext" id="qtext"></div>
+      <div class="likert" id="likert"></div>
+      <div class="qfoot">
+        <button class="back-link" id="backBtn">← Previous</button>
+        <span class="key-hint">keys 1–5 · ← back</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ RESULTS ============ -->
+  <section class="screen" id="s-results">
+    <div id="resultsRoot"></div>
+  </section>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ================================================================
+   LIFE PLAN v1.1 — data & engine
+   Item pools modeled on validated public instruments:
+   Mini-IPIP (Donnellan et al., 2006 — public domain), Grit-S
+   (Duckworth & Quinn, 2009), Brief Self-Control Scale (Tangney,
+   Baumeister & Boone, 2004), General Self-Efficacy (Schwarzer &
+   Jerusalem, 1995), Mindset (Dweck, 2006), SWLS (Diener et al.,
+   1985 — public domain), PERMA-Profiler (Butler & Kern, 2016),
+   SDT basic needs (Deci & Ryan, 2000), WEF Future of Jobs 2025.
+   ================================================================ */
+/*__DATA_START__*/
+const LIKERT = ["Strongly disagree","Disagree","Neutral","Agree","Strongly agree"];
+
+const ACTS = [
+  {key:"nature", num:"Act I", icon:"🧬", title:"Your Nature",
+   desc:"The Big Five — the most replicated model of personality in modern psychology. These traits describe your default settings: how you think, feel, and act when nobody is scripting you.",
+   basis:"Based on the Mini-IPIP (Donnellan et al., 2006), a validated public-domain measure of the Big Five."},
+  {key:"drive", num:"Act II", icon:"🔥", title:"Your Inner Engine",
+   desc:"Traits set the stage, but drive moves the plot. Grit, self-control, confidence, and growth mindset predict achievement beyond talent alone.",
+   basis:"Modeled on the Grit Scale (Duckworth), Brief Self-Control Scale (Tangney & Baumeister), General Self-Efficacy (Schwarzer & Jerusalem), and Mindset research (Dweck)."},
+  {key:"craft", num:"Act III", icon:"⚒️", title:"Your Craft",
+   desc:"Seven practical skills that research and employers consistently rank as the most decisive for thriving in modern life and work.",
+   basis:"Mapped to the WEF Future of Jobs Report 2025 core skills, OECD life-skill frameworks, and financial-literacy research (Lusardi)."},
+  {key:"compass", num:"Act IV", icon:"🌱", title:"Your Compass",
+   desc:"The foundation: wellbeing, meaning, relationships, and the feeling that your life is your own. Everything else is built on top of this.",
+   basis:"Based on the Satisfaction with Life Scale (Diener), PERMA wellbeing model (Seligman; Butler & Kern), and Self-Determination Theory (Deci & Ryan)."}
+];
+
+/* s = scale key · t = item text · r = reverse-scored */
+const ITEMS = [
+  /* ---- ACT I · Mini-IPIP (public domain) ---- */
+  {s:"extra", t:"I am the life of the party."},
+  {s:"extra", t:"I don't talk a lot.", r:1},
+  {s:"extra", t:"I talk to a lot of different people at parties."},
+  {s:"extra", t:"I keep in the background.", r:1},
+  {s:"agree", t:"I sympathize with others' feelings."},
+  {s:"agree", t:"I am not interested in other people's problems.", r:1},
+  {s:"agree", t:"I feel others' emotions."},
+  {s:"agree", t:"I am not really interested in others.", r:1},
+  {s:"consc", t:"I get chores done right away."},
+  {s:"consc", t:"I often forget to put things back in their proper place.", r:1},
+  {s:"consc", t:"I like order."},
+  {s:"consc", t:"I make a mess of things.", r:1},
+  {s:"stab",  t:"I am relaxed most of the time."},
+  {s:"stab",  t:"I have frequent mood swings.", r:1},
+  {s:"stab",  t:"I get upset easily.", r:1},
+  {s:"stab",  t:"I seldom feel blue."},
+  {s:"open",  t:"I have a vivid imagination."},
+  {s:"open",  t:"I am not interested in abstract ideas.", r:1},
+  {s:"open",  t:"I have difficulty understanding abstract ideas.", r:1},
+  {s:"open",  t:"I do not have a good imagination.", r:1},
+  /* ---- ACT II · Drive ---- */
+  {s:"grit", t:"When I start something, I see it through to the end."},
+  {s:"grit", t:"After a setback, I bounce back quickly and keep going."},
+  {s:"grit", t:"New ideas and projects often distract me from the ones I'm already working on.", r:1},
+  {s:"grit", t:"I have stayed committed to a goal for years, even when progress was slow."},
+  {s:"selfctl", t:"When something tempting pulls me off track, I can usually resist it."},
+  {s:"selfctl", t:"Once a bad habit sets in, I struggle to get rid of it.", r:1},
+  {s:"selfctl", t:"I often do things that feel good in the moment but that I regret later.", r:1},
+  {s:"selfctl", t:"I follow through on plans even when motivation fades."},
+  {s:"effic", t:"I can usually solve difficult problems if I try hard enough."},
+  {s:"effic", t:"When something unexpected happens, I trust myself to handle it."},
+  {s:"effic", t:"I can stay on course toward my goals even when obstacles appear."},
+  {s:"effic", t:"In a difficult situation, I can usually find several ways out."},
+  {s:"mindset", t:"My core abilities are fixed — there isn't much I can do to change them.", r:1},
+  {s:"mindset", t:"With effort and good strategy, I can substantially grow almost any of my skills."},
+  {s:"mindset", t:"I seek out challenges that stretch me, even when I might fail."},
+  {s:"mindset", t:"Critical feedback about my weaknesses is useful to me, not threatening."},
+  /* ---- ACT III · Craft ---- */
+  {s:"think", t:"Before making important decisions, I weigh the evidence and consider alternatives."},
+  {s:"think", t:"I notice when an argument — including my own — rests on weak logic."},
+  {s:"think", t:"I change my mind when better evidence appears."},
+  {s:"create", t:"I regularly come up with ideas that others find original."},
+  {s:"create", t:"When I'm stuck, I find unconventional ways around the problem."},
+  {s:"create", t:"I combine ideas from different fields to create something new."},
+  {s:"comm", t:"I can explain complex things clearly to very different audiences."},
+  {s:"comm", t:"People feel genuinely heard when they talk to me."},
+  {s:"comm", t:"I handle disagreements calmly and constructively."},
+  {s:"lead", t:"In group settings, people often look to me for direction."},
+  {s:"lead", t:"I can rally people around a shared goal."},
+  {s:"lead", t:"I'm comfortable making decisions that affect others."},
+  {s:"money", t:"I know where my money goes each month."},
+  {s:"money", t:"I save or invest regularly toward long-term goals."},
+  {s:"money", t:"I understand interest, debt, and investing well enough to make confident choices."},
+  {s:"vital", t:"I sleep well enough to feel rested most days."},
+  {s:"vital", t:"I exercise or move vigorously several times a week."},
+  {s:"vital", t:"I notice stress early and manage it before it harms my health."},
+  {s:"learn", t:"I deliberately learn new skills even when nobody requires it."},
+  {s:"learn", t:"I become productive with new tools and technology quickly."},
+  {s:"learn", t:"I actively use digital and AI tools to learn and work faster."},
+  {s:"check", t:"To show you are reading carefully, please select \"Agree\" for this statement."},
+  /* ---- ACT IV · Compass ---- */
+  {s:"satis", t:"In most ways, my life is close to my ideal."},
+  {s:"satis", t:"So far, I have gotten the important things I want in life."},
+  {s:"satis", t:"If I could live my life over, I would change almost nothing."},
+  {s:"purpose", t:"My life has a clear sense of purpose."},
+  {s:"purpose", t:"What I do on most days feels valuable and worthwhile."},
+  {s:"purpose", t:"I feel I'm making steady progress toward goals that matter to me."},
+  {s:"bonds", t:"There are people I can fully count on when things go wrong."},
+  {s:"bonds", t:"I feel close and connected to the people around me."},
+  {s:"bonds", t:"I regularly invest time and energy in my relationships."},
+  {s:"posit", t:"On a typical day, I feel joy or contentment."},
+  {s:"posit", t:"I expect more good things to happen in my future than bad."},
+  {s:"posit", t:"I often get so absorbed in what I'm doing that time flies."},
+  {s:"auton", t:"My daily life feels like my own choice, not someone else's script."},
+  {s:"auton", t:"I can say no to things that don't fit my values."},
+  {s:"auton", t:"My big decisions reflect what I truly value, not just what others expect."}
+];
+
+/* 21 measured stats → grouped into 6 attributes */
+const SCALES = {
+  open:    {name:"Curiosity",        construct:"Openness to Experience", attr:"INSIGHT", act:"nature"},
+  consc:   {name:"Discipline",       construct:"Conscientiousness",      attr:"RESOLVE", act:"nature"},
+  extra:   {name:"Social Energy",    construct:"Extraversion",           attr:"PRESENCE", act:"nature"},
+  agree:   {name:"Empathy",          construct:"Agreeableness",          attr:"HARMONY", act:"nature"},
+  stab:    {name:"Calm",             construct:"Emotional Stability",    attr:"VITALITY", act:"nature"},
+  grit:    {name:"Grit",             construct:"Perseverance & passion for long-term goals", attr:"RESOLVE", act:"drive"},
+  selfctl: {name:"Self-Control",     construct:"Impulse regulation & habit strength",        attr:"RESOLVE", act:"drive"},
+  effic:   {name:"Confidence",       construct:"General self-efficacy",  attr:"RESOLVE", act:"drive"},
+  mindset: {name:"Growth Mindset",   construct:"Belief that abilities are developable",      attr:"PURPOSE", act:"drive"},
+  think:   {name:"Critical Thinking",construct:"Analytical reasoning & judgment",            attr:"INSIGHT", act:"craft"},
+  create:  {name:"Creativity",       construct:"Original & flexible idea generation",        attr:"INSIGHT", act:"craft"},
+  comm:    {name:"Communication",    construct:"Clear expression & active listening",        attr:"PRESENCE", act:"craft"},
+  lead:    {name:"Leadership",       construct:"Social influence & responsibility",          attr:"PRESENCE", act:"craft"},
+  money:   {name:"Money Skill",      construct:"Financial literacy & behavior",              attr:"RESOLVE", act:"craft"},
+  vital:   {name:"Vitality",         construct:"Sleep, movement & stress management",        attr:"VITALITY", act:"craft"},
+  learn:   {name:"Learning Agility", construct:"Lifelong learning & tech adaptability",      attr:"INSIGHT", act:"craft"},
+  satis:   {name:"Life Satisfaction",construct:"Global evaluation of one's life (SWLS)",     attr:"PURPOSE", act:"compass"},
+  purpose: {name:"Purpose",          construct:"Meaning & sense of direction",               attr:"PURPOSE", act:"compass"},
+  bonds:   {name:"Bonds",            construct:"Quality of close relationships",             attr:"HARMONY", act:"compass"},
+  posit:   {name:"Positivity",       construct:"Positive emotion, optimism & engagement",    attr:"PURPOSE", act:"compass"},
+  auton:   {name:"Autonomy",         construct:"Self-determination — living by your own values", attr:"PURPOSE", act:"compass"}
+};
+
+const ATTRS = {
+  INSIGHT: {name:"Insight",  icon:"🧠", color:"#5B5BD6", desc:"Thinking power: curiosity, reasoning, creativity, and the speed at which you learn."},
+  RESOLVE: {name:"Resolve",  icon:"🛡️", color:"#3D6FD6", desc:"Follow-through: discipline, grit, self-command, confidence, and control of resources."},
+  PRESENCE:{name:"Presence", icon:"🗣️", color:"#C75C8E", desc:"Social force: energy with people, clear communication, and the ability to lead."},
+  HARMONY: {name:"Harmony",  icon:"🤝", color:"#D9A441", desc:"Connection: empathy for others and the strength of your close relationships."},
+  VITALITY:{name:"Vitality", icon:"⚡", color:"#2BB8A3", desc:"The chassis: emotional stability plus sleep, movement, and stress management."},
+  PURPOSE: {name:"Purpose",  icon:"🌟", color:"#7A55C7", desc:"Direction: meaning, optimism, autonomy, satisfaction, and belief in growth."}
+};
+
+const CLASSES = {
+  INSIGHT: {cls:"The Sage",       tag:"You lead with the mind — ideas, patterns, and learning are your native terrain."},
+  RESOLVE: {cls:"The Forgemaster",tag:"You lead with will — where others stop, you keep hammering until it's done."},
+  PRESENCE:{cls:"The Commander",  tag:"You lead with voice — rooms organize themselves around your energy and clarity."},
+  HARMONY: {cls:"The Guardian",   tag:"You lead with heart — people trust you, confide in you, and grow near you."},
+  VITALITY:{cls:"The Sentinel",   tag:"You lead with steadiness — a calm body and mind that pressure cannot easily shake."},
+  PURPOSE: {cls:"The Pathfinder", tag:"You lead with direction — a clear inner compass that others quietly envy."},
+  BALANCED:{cls:"The Polymath",   tag:"No single stat dominates — your power is the rare ability to play every position."}
+};
+const EPITHETS = {
+  INSIGHT:"of the Keen Mind", RESOLVE:"of the Iron Will", PRESENCE:"of the Bright Voice",
+  HARMONY:"of the Open Heart", VITALITY:"of the Steady Flame", PURPOSE:"of the True North"
+};
+
+/* Big Five interpretation bands (low <40 · mid 40–65 · high >65). Both poles framed as trade-offs — per trait research, neither end is "better". */
+const TRAIT_TEXT = {
+  open: {
+    label:"Openness to Experience",
+    lo:"You prefer the concrete and proven over the abstract and novel. Practical, grounded, efficient with the familiar — though you may dismiss useful new ideas too early.",
+    mid:"You balance curiosity with practicality — open to new ideas when they earn it, but not chasing novelty for its own sake.",
+    hi:"Imaginative and idea-hungry. You're drawn to art, theories, and unexplored territory — though follow-through on all those interests can be the challenge."
+  },
+  consc: {
+    label:"Conscientiousness",
+    lo:"Spontaneous and flexible, but order, planning, and deadlines drain you. This trait is the single strongest personality predictor of career and health outcomes — and one of the most trainable.",
+    mid:"Reasonably organized without being rigid. You can summon structure when it matters, though it isn't your resting state.",
+    hi:"Ordered, reliable, and industrious. Research links high conscientiousness to better health, income, and longevity. Watch the flip side: perfectionism and rigidity."
+  },
+  extra: {
+    label:"Extraversion",
+    lo:"You recharge alone and prefer depth over breadth in company. Introversion is not shyness — it's an energy economy, and many great builders and thinkers run on it.",
+    mid:"An ambivert: you can work a room or work in silence, drawing energy from both depending on the day.",
+    hi:"Energized by people, talkative, and assertive. You're at your best around others — solitude, not socializing, is what costs you energy."
+  },
+  agree: {
+    label:"Agreeableness",
+    lo:"Skeptical, competitive, and direct. You don't bend to keep the peace — useful in negotiation and tough calls, costly in close relationships if unmanaged.",
+    mid:"You cooperate by default but can hold a line when it matters — a flexible middle that adapts to the situation.",
+    hi:"Warm, trusting, and cooperative. People feel safe with you. The watch-out: over-accommodating and difficulty saying no."
+  },
+  stab: {
+    label:"Emotional Stability",
+    lo:"Your alarm system is sensitive — stress, moods, and worry hit harder and linger longer. The good news: this is among the most improvable traits (therapy, mindfulness, sleep, and exercise all measurably help).",
+    mid:"Generally steady with occasional turbulence under sustained pressure — a very common, workable profile.",
+    hi:"A calm nervous system: you stay level under pressure and recover fast from setbacks. Guard against underestimating stress in others."
+  }
+};
+
+/* Training quests — evidence-anchored protocols, shown for the 3 lowest stats */
+const QUESTS = {
+  open:    {icon:"🗺️", title:"Expand the Map", why:"Openness grows through deliberate exposure to novelty — new domains, places, and perspectives.",
+            steps:["Read 30 min/week in a field you know nothing about, then explain one idea to someone.","Take one 'curiosity walk' weekly: a new route, gallery, or talk with zero agenda.","Once a month, do something you're slightly bad at, purely to feel like a beginner."],
+            anchor:"Cognitive-training studies (Jackson et al., 2012) show openness can increase with sustained novel challenge."},
+  consc:   {icon:"📐", title:"Build the Scaffolding", why:"Discipline is less about willpower and more about systems that remove decisions.",
+            steps:["Use if-then plans: 'If it's 9:00, then I start X.' Write three of them tonight.","Design the environment: make the right action the easy one (lay out, automate, remove friction).","Run a 15-minute weekly review: what slipped, what to adjust."],
+            anchor:"Implementation intentions roughly double goal-completion rates (Gollwitzer & Sheeran, 2006 meta-analysis)."},
+  extra:   {icon:"🎙️", title:"Train Social Stamina", why:"You don't need to become an extravert — just build comfortable capacity for the interactions that matter.",
+            steps:["Schedule one low-stakes social rep daily (a real question to a colleague, a short call instead of a text).","Arrive early to gatherings — small groups are easier to enter than full rooms.","Prepare two go-to questions; curiosity beats charisma."],
+            anchor:"Acting-extraverted experiments (Fleeson, 2002; Margolis & Lyubomirsky, 2020) show brief sociable behavior reliably boosts mood and skill."},
+  agree:   {icon:"🪞", title:"Practice Perspective", why:"Empathy is a skill loop: attend, imagine, respond — and it strengthens with reps.",
+            steps:["In one conversation a day, paraphrase the other person's point before adding yours.","When someone shares good news, respond actively and warmly — ask, build on it.","Once a week, argue (privately) the other side of something you firmly believe."],
+            anchor:"Active-constructive responding is the strongest conversational predictor of relationship quality (Gable et al., 2004)."},
+  stab:    {icon:"🧘", title:"Calm the Alarm System", why:"Emotional stability responds strongly to training — it's biology you can condition.",
+            steps:["10 minutes of daily mindfulness or breathing practice (apps count; consistency beats duration).","When stressed, label the emotion precisely and reframe the story — reappraisal is a learnable move.","Protect sleep and add 2–3 cardio sessions weekly; both directly lower baseline anxiety."],
+            anchor:"A meta-analysis of 207 studies (Roberts et al., 2017) found emotional stability is the trait most improved by intervention."},
+  grit:    {icon:"⛰️", title:"Pick One Mountain", why:"Grit grows from a goal hierarchy: one top-level aim that survives boredom and plateaus.",
+            steps:["Write one 1–3 year goal at the top of a page; list current projects and cut those serving nothing.","Commit to one skill or project for 90 days before evaluating it.","Schedule deliberate practice: short, focused sessions targeting what you're worst at."],
+            anchor:"Duckworth's research: grit predicts achievement beyond talent; deliberate practice (Ericsson) is its engine."},
+  selfctl: {icon:"⚓", title:"Outsmart Temptation", why:"High self-control people don't resist more — they arrange life so resistance is rarely needed.",
+            steps:["Remove one recurring temptation from your environment entirely (delete, block, don't stock it).","Habit-stack: attach the new behavior to an existing anchor ('after coffee, I...').","Use 10-minute delays for impulses: urge → wait 10 → decide."],
+            anchor:"Situational strategies beat in-the-moment willpower (Duckworth et al., 2016); habit formation: Wood & Neal."},
+  effic:   {icon:"🏆", title:"Stack Small Wins", why:"Confidence is built from evidence — mastery experiences are its strongest source.",
+            steps:["Set one finishable goal each morning; finishing daily rewires self-trust faster than any pep talk.","Keep a 'wins ledger' — two lines a day on what you handled.","Take on one slightly-too-hard task per week and debrief what worked."],
+            anchor:"Mastery experience is the #1 source of self-efficacy in Bandura's research."},
+  mindset: {icon:"🌿", title:"Install 'Not Yet'", why:"Mindset shifts when you reframe ability as a curve, not a verdict.",
+            steps:["Add 'yet' to every 'I can't…' — then name the next micro-step.","After any failure, write one sentence: what this attempt taught the next one.","Study the early, clumsy phase of someone you admire — skill biographies normalize the curve."],
+            anchor:"Dweck's research: ability beliefs shape persistence, challenge-seeking, and response to feedback."},
+  think:   {icon:"🔍", title:"Sharpen the Blade", why:"Judgment improves with explicit debiasing rituals, not raw intelligence.",
+            steps:["Before big decisions, run a 10-minute premortem: 'It's a year later and this failed — why?'","Practice consider-the-opposite: list three reasons your current view might be wrong.","Ask 'what's the base rate?' before trusting a vivid story or anecdote."],
+            anchor:"Premortems (Klein) and consider-the-opposite are among the few debiasing techniques with solid evidence (Kahneman, Tetlock)."},
+  create:  {icon:"💡", title:"Raise the Idea Quota", why:"Originality is a volume game — great ideas are statistics, not lightning.",
+            steps:["Set an idea quota: 10 ideas on any problem, daily; quality is forbidden as a filter.","Feed cross-domain input weekly (a field, art form, or industry not your own).","Add constraints on purpose — half the budget, half the time — and design within them."],
+            anchor:"Simonton's research: creative eminence tracks idea quantity; constraints reliably boost originality."},
+  comm:    {icon:"🗨️", title:"Win by Listening", why:"The highest-leverage communication skill is making others feel accurately heard.",
+            steps:["For one week: paraphrase before replying in every important conversation.","Record yourself explaining one complex idea in 60 seconds; rewatch, cut jargon, repeat.","In disagreements, state their position so well they say 'exactly' — then respond."],
+            anchor:"Reflective listening and steelmanning are core to motivational interviewing and negotiation research (Voss; Miller & Rollnick)."},
+  lead:    {icon:"🚩", title:"Take Point Quietly", why:"Leadership is trained through small ownership, feedback, and visible reliability.",
+            steps:["Volunteer to own one small shared outcome (an event, a process, a decision memo).","Ask two people monthly: 'What's one thing I could do better when we work together?'","Practice deciding: when a group stalls, propose a concrete option with a reason."],
+            anchor:"WEF 2025 ranks leadership & social influence among the top core skills; feedback-seeking predicts leader growth (Ashford)."},
+  money:   {icon:"💰", title:"Automate the Treasury", why:"Financial outcomes follow systems and literacy, not income alone.",
+            steps:["Automate pay-yourself-first: a fixed transfer to savings/investments the day money arrives.","Run a 50/30/20 audit of last month (needs/wants/future) — just measuring changes behavior.","Read one foundational personal-finance book this quarter; literacy compounds like interest."],
+            anchor:"Financial literacy strongly predicts wealth outcomes independent of income (Lusardi & Mitchell)."},
+  vital:   {icon:"🔋", title:"Service the Chassis", why:"Energy is upstream of every other stat — sleep, movement, and stress recovery set your daily ceiling.",
+            steps:["Fix a sleep window (same bedtime ±30 min, 7–9 h) for 14 days; it's the single biggest lever.","Reach 150 min/week of moderate cardio plus 2 strength sessions (WHO baseline).","Do a stress audit: name your top 3 stressors and one structural fix for each."],
+            anchor:"Sleep, exercise, and stress regulation each independently improve mood, cognition, and longevity (Walker; WHO guidelines)."},
+  learn:   {icon:"📚", title:"Learn How to Learn", why:"Learning speed is a meta-skill with known mechanics: spacing, retrieval, and teaching.",
+            steps:["Pick one skill with a small project and a public deadline.","Use retrieval + spacing: test yourself instead of rereading; review at growing intervals.","Teach what you learn — a note, a post, or explaining it to a friend (the protégé effect)."],
+            anchor:"Retrieval practice and spaced repetition are the two most robust findings in learning science (Roediger; Dunlosky et al., 2013)."},
+  satis:   {icon:"⚖️", title:"Audit the Kingdom", why:"Life satisfaction rises when you see clearly what's working and deliberately savor it.",
+            steps:["Rate 8 life domains (health, money, work, love, friends, growth, fun, environment) 1–10; pick ONE to improve this quarter.","Practice savoring: once a day, stop for 30 seconds inside a good moment and name it.","Write your 'ideal ordinary Tuesday' in detail — then close one gap between it and reality."],
+            anchor:"Savoring interventions and domain-based life audits reliably raise measured life satisfaction (Bryant & Veroff; Diener)."},
+  purpose: {icon:"🧭", title:"Find True North", why:"Purpose is built by connecting daily action to chosen values — not found by waiting.",
+            steps:["Values sort: write 10 values, force-rank to top 3, and define each in one behavioral sentence.","Each morning, link one task to a value: 'This matters because…'","Craft your role: shift 10% of your time toward tasks that serve what you'd defend publicly."],
+            anchor:"Values clarification (ACT, Hayes) and job crafting (Wrzesniewski) both raise measured meaning and engagement."},
+  bonds:   {icon:"🫂", title:"Tend the Fellowship", why:"Relationship quality is the strongest known predictor of long-term happiness and health.",
+            steps:["Put 2–3 key people on a recurring schedule (weekly call, monthly dinner) — structure protects what matters.","Respond actively to good news: ask questions, celebrate, amplify.","Express specific gratitude once a week: tell someone exactly what they did and why it mattered."],
+            anchor:"The 80-year Harvard Study of Adult Development: close relationships predict health and happiness better than wealth or fame."},
+  posit:   {icon:"☀️", title:"Bank the Light", why:"Positive emotion is trainable attention — what you record and rehearse grows.",
+            steps:["Three Good Things: each night, write three things that went well and why (do 2+ weeks).","Schedule one engineered-joy block weekly: an activity that reliably absorbs you.","Cut one chronic negativity feed (a doomscroll loop, a draining ritual) and replace it deliberately."],
+            anchor:"The 'three good things' exercise raised happiness and lowered depressive symptoms for 6 months in Seligman's 2005 RCT."},
+  auton:   {icon:"🔓", title:"Reclaim the Wheel", why:"Autonomy — feeling that your life is self-chosen — is a basic psychological need, and it's negotiable in small moves.",
+            steps:["Run a choice audit: list weekly obligations; mark each chosen / drifted-into / imposed.","Practice one deliberate, polite 'no' per week to something misaligned with your top values.","Convert one 'have to' into a 'choose to (because…)' — or drop it."],
+            anchor:"Self-Determination Theory (Deci & Ryan): autonomy is one of three basic needs underlying motivation and wellbeing."}
+};
+/*__DATA_END__*/
+/*__LOGIC_START__*/
+const TOTAL = ITEMS.length;
+const XP_PER_Q = 10, XP_ACT = 50;
+const AVATARS = ["🦊","🦉","🐺","🦁","🐲","🦅","🐢","🦋","🐙","🐝","🦄","🐻"];
+const STORE_KEY = "life-plan_v1";
+const APP_VERSION = "1.1";
+/* Public URL of this page and of the coach skill. Change these if you fork. */
+const QUIZ_URL = "https://github.com/vladshumlin/life-plan";
+const INTENSITIES = {gentle:"Gentle — encouraging, silence gets one friendly nudge", firm:"Firm — direct, silence counts as a miss", relentless:"Relentless — scoreboard every day, excuses get named"};
+const $ = id => document.getElementById(id);
+
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function actOf(item){ return item.s==="check" ? "craft" : SCALES[item.s].act; }
+function buildOrder(){
+  const byAct = {};
+  ITEMS.forEach((it,i)=>{ const a=actOf(it); (byAct[a]=byAct[a]||[]).push(i); });
+  let order=[];
+  ACTS.forEach(a=>{ order=order.concat(shuffle(byAct[a.key]||[])); });
+  return order;
+}
+function rev(v){ return 6-v; }
+function levelOf(pct){ return Math.min(10, Math.max(1, Math.round(pct/10))); }
+function levelTitle(lv){ return lv<=2?"Novice":lv<=4?"Apprentice":lv<=6?"Adept":lv<=8?"Expert":"Master"; }
+
+function computeScores(answers){
+  const scores={};
+  for(const key in SCALES){
+    const idxs=[]; ITEMS.forEach((it,i)=>{ if(it.s===key) idxs.push(i); });
+    const vals=idxs.map(i=> ITEMS[i].r ? rev(answers[i]) : answers[i]);
+    const mean=vals.reduce((s,v)=>s+v,0)/vals.length;
+    scores[key]=Math.round((mean-1)/4*100);
+  }
+  const attrs={};
+  for(const a in ATTRS){
+    const mem=Object.keys(SCALES).filter(k=>SCALES[k].attr===a);
+    attrs[a]=Math.round(mem.reduce((s,k)=>s+scores[k],0)/mem.length);
+  }
+  const ci=ITEMS.findIndex(it=>it.s==="check");
+  return {scores, attrs, checkPassed: answers[ci]===4};
+}
+function archetype(attrs){
+  const sorted=Object.entries(attrs).sort((x,y)=>y[1]-x[1]);
+  if(sorted[0][1]-sorted[sorted.length-1][1] < 12)
+    return {key:"BALANCED", cls:CLASSES.BALANCED.cls, epi:"of the Balanced Path", tag:CLASSES.BALANCED.tag, top:sorted[0][0]};
+  return {key:sorted[0][0], cls:CLASSES[sorted[0][0]].cls, epi:EPITHETS[sorted[1][0]], tag:CLASSES[sorted[0][0]].tag, top:sorted[0][0]};
+}
+
+/* ---------------- state ---------------- */
+let state=null;
+/* #example shows a made-up result. It never saves, so it can't touch someone's real answers. */
+let EXAMPLE = location.hash === "#example";
+/* Inside a Claude artifact some browser features are blocked (print, file downloads). */
+const IN_ARTIFACT = !!(window.claude && typeof window.claude.use === "function");
+function freshState(name, avatar){
+  return {name, avatar, order:buildOrder(), answers:new Array(TOTAL).fill(null), pos:0, done:false, ts:Date.now()};
+}
+function save(){ if(EXAMPLE) return; try{ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }catch(e){} }
+function load(){ try{ const s=localStorage.getItem(STORE_KEY); return s?JSON.parse(s):null; }catch(e){ return null; } }
+
+/* ---------------- ui helpers ---------------- */
+function show(id){
+  document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+  $(id).classList.add("active");
+  $("topbar").classList.toggle("visible", id==="s-quiz"||id==="s-act");
+  window.scrollTo({top:0});
+}
+let toastTimer=null;
+function toast(msg){
+  const t=$("toast"); t.textContent=msg; t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove("show"),2000);
+}
+function answeredCount(){ return state.answers.filter(v=>v!==null).length; }
+function completedActs(){
+  let n=0;
+  for(const a of ACTS){
+    const idxs=ITEMS.map((it,i)=>actOf(it)===a.key?i:-1).filter(i=>i>=0);
+    if(idxs.every(i=>state.answers[i]!==null)) n++;
+  }
+  return n;
+}
+function currentXP(){ return answeredCount()*XP_PER_Q + completedActs()*XP_ACT; }
+function updateTopbar(){
+  const item=ITEMS[state.order[Math.min(state.pos,TOTAL-1)]];
+  const act=ACTS.find(a=>a.key===actOf(item));
+  $("actLabel").textContent = act.num+" · "+act.title;
+  $("xpPill").textContent = currentXP()+" XP";
+  $("pfill").style.width = Math.round(state.pos/TOTAL*100)+"%";
+}
+function bumpXP(){ const p=$("xpPill"); p.classList.remove("bump"); void p.offsetWidth; p.classList.add("bump"); }
+
+/* ---------------- flow ---------------- */
+const App = {
+  toCreate(){
+    const grid=$("avatarGrid");
+    if(!grid.children.length){
+      AVATARS.forEach((em,i)=>{
+        const d=document.createElement("div");
+        d.className="avatar"+(i===0?" selected":""); d.textContent=em;
+        d.onclick=()=>{ grid.querySelectorAll(".avatar").forEach(x=>x.classList.remove("selected")); d.classList.add("selected"); };
+        grid.appendChild(d);
+      });
+    }
+    show("s-create");
+    setTimeout(()=>$("heroName").focus(),150);
+  },
+  startQuiz(){
+    const name=($("heroName").value||"").trim()||"Adventurer";
+    const avatar=document.querySelector(".avatar.selected")?.textContent||AVATARS[0];
+    state=freshState(name,avatar); save();
+    App.showActIntro(actOf(ITEMS[state.order[0]]));
+  },
+  showActIntro(actKey){
+    const a=ACTS.find(x=>x.key===actKey);
+    $("aiNum").textContent=a.num;
+    $("aiIcon").textContent=a.icon;
+    $("aiTitle").textContent=a.title;
+    $("aiDesc").textContent=a.desc;
+    $("aiBasis").textContent="🔬 "+a.basis;
+    $("aiBtn").onclick=()=>App.renderQuestion();
+    updateTopbar(); show("s-act");
+  },
+  renderQuestion(){
+    const idx=state.order[state.pos];
+    const item=ITEMS[idx];
+    const act=ACTS.find(a=>a.key===actOf(item));
+    $("qnum").textContent="Question "+(state.pos+1)+" of "+TOTAL+" · "+act.title;
+    $("qtext").textContent=item.t;
+    const lk=$("likert"); lk.innerHTML="";
+    LIKERT.forEach((label,i)=>{
+      const v=i+1;
+      const b=document.createElement("button");
+      b.className="lk"+(state.answers[idx]===v?" selected":"");
+      b.innerHTML='<span class="ln">'+v+'</span><span class="lt">'+label+'</span>';
+      b.onclick=()=>App.answer(v);
+      lk.appendChild(b);
+    });
+    $("backBtn").style.visibility = state.pos===0 ? "hidden" : "visible";
+    updateTopbar(); show("s-quiz");
+  },
+  answer(v){
+    const idx=state.order[state.pos];
+    const first = state.answers[idx]===null;
+    state.answers[idx]=v; save();
+    if(first) bumpXP();
+    updateTopbar();
+    document.querySelectorAll("#likert .lk").forEach((b,i)=>b.classList.toggle("selected",i===v-1));
+    setTimeout(()=>App.advance(),230);
+  },
+  advance(){
+    const prevAct=actOf(ITEMS[state.order[state.pos]]);
+    state.pos++;
+    save();
+    if(state.pos>=TOTAL){ App.finish(); return; }
+    const nextAct=actOf(ITEMS[state.order[state.pos]]);
+    if(nextAct!==prevAct){
+      const a=ACTS.find(x=>x.key===prevAct);
+      toast("✦ "+a.title+" complete · +"+XP_ACT+" XP");
+      setTimeout(()=>App.showActIntro(nextAct),350);
+    } else App.renderQuestion();
+  },
+  back(){
+    if(state.pos===0) return;
+    state.pos--; save(); App.renderQuestion();
+  },
+  finish(){
+    state.done=true; save();
+    renderResults();
+    show("s-results");
+  },
+  restart(){
+    if(EXAMPLE){ location.hash=""; return; }
+    try{ localStorage.removeItem(STORE_KEY); }catch(e){}
+    location.reload();
+  }
+};
+window.App=App;
+
+$("backBtn").onclick=()=>App.back();
+document.addEventListener("keydown",e=>{
+  if(!$("s-quiz").classList.contains("active")) return;
+  if(e.key>="1"&&e.key<="5") App.answer(parseInt(e.key,10));
+  else if(e.key==="ArrowLeft") App.back();
+});
+
+/* resume */
+(function(){
+  const st=load();
+  if(st && st.answers && st.answers.some(v=>v!==null)){
+    $("resumeBox").style.display="block";
+    $("resumeBtn").textContent = st.done ? ("View results — "+st.name) : ("Resume — "+st.name+" ("+st.answers.filter(v=>v!==null).length+"/"+TOTAL+")");
+    $("resumeBtn").onclick=()=>{
+      state=st;
+      if(st.done){ renderResults(); show("s-results"); }
+      else App.renderQuestion();
+    };
+  }
+})();
+
+/* ---------------- radar ---------------- */
+function drawRadar(canvas, attrs){
+  const keys=Object.keys(ATTRS), n=keys.length;
+  const cssSize=Math.min(420, Math.max(300, (canvas.parentElement.clientWidth||380)-10));
+  const dpr=window.devicePixelRatio||1;
+  canvas.style.width=cssSize+"px"; canvas.style.height=cssSize+"px";
+  canvas.width=cssSize*dpr; canvas.height=cssSize*dpr;
+  const ctx=canvas.getContext("2d"); ctx.scale(dpr,dpr);
+  const cx=cssSize/2, cy=cssSize/2, R=cssSize/2-64;
+  const ang=i=>(-90+i*360/n)*Math.PI/180;
+  const pt=(i,r)=>[cx+Math.cos(ang(i))*r, cy+Math.sin(ang(i))*r];
+  /* grid */
+  ctx.lineWidth=1;
+  for(let ring=1; ring<=5; ring++){
+    ctx.beginPath();
+    for(let i=0;i<=n;i++){ const [x,y]=pt(i%n, R*ring/5); i?ctx.lineTo(x,y):ctx.moveTo(x,y); }
+    ctx.strokeStyle = ring===5 ? "#DCDCD4" : "#E9E9E2"; ctx.stroke();
+  }
+  for(let i=0;i<n;i++){
+    const [x,y]=pt(i,R);
+    ctx.beginPath(); ctx.moveTo(cx,cy); ctx.lineTo(x,y); ctx.strokeStyle="#E9E9E2"; ctx.stroke();
+  }
+  /* polygon */
+  ctx.beginPath();
+  keys.forEach((k,i)=>{ const [x,y]=pt(i, R*Math.max(attrs[k],4)/100); i?ctx.lineTo(x,y):ctx.moveTo(x,y); });
+  ctx.closePath();
+  ctx.fillStyle="rgba(91,91,214,.16)"; ctx.fill();
+  ctx.lineWidth=2.5; ctx.strokeStyle="#5B5BD6"; ctx.stroke();
+  keys.forEach((k,i)=>{
+    const [x,y]=pt(i, R*Math.max(attrs[k],4)/100);
+    ctx.beginPath(); ctx.arc(x,y,4,0,7);
+    ctx.fillStyle=ATTRS[k].color; ctx.fill();
+    ctx.lineWidth=2; ctx.strokeStyle="#fff"; ctx.stroke();
+  });
+  /* labels */
+  ctx.textAlign="center";
+  keys.forEach((k,i)=>{
+    const [x,y]=pt(i, R+34);
+    ctx.font="600 12.5px -apple-system, Segoe UI, sans-serif";
+    ctx.fillStyle="#1C1C1A";
+    ctx.fillText(ATTRS[k].icon+" "+ATTRS[k].name, x, y-2);
+    ctx.font="700 11px -apple-system, Segoe UI, sans-serif";
+    ctx.fillStyle="#8A8A84";
+    ctx.fillText("Lv "+levelOf(attrs[k])+" · "+attrs[k], x, y+13);
+  });
+}
+
+/* ---------------- results ---------------- */
+function band(pct){ return pct<40?"lo":pct<=65?"mid":"hi"; }
+function bandName(pct){ return pct<40?"Lower range":pct<=65?"Mid range":"Higher range"; }
+
+function renderResults(){
+  const {scores, attrs, checkPassed}=computeScores(state.answers);
+  const arch=archetype(attrs);
+  const allPcts=Object.values(scores);
+  const overall=Math.round(allPcts.reduce((s,v)=>s+v,0)/allPcts.length);
+  const sortedScales=Object.entries(scores).sort((a,b)=>b[1]-a[1]);
+  const top3=sortedScales.slice(0,3);
+  const low3=sortedScales.slice(-3).reverse();
+  const attrOrder=Object.keys(ATTRS);
+  const dateStr=new Date().toLocaleDateString("en-US",{year:"numeric",month:"long",day:"numeric"});
+
+  let h="";
+  if(EXAMPLE) h+='<div class="example-banner no-print">👀 <b>This is an example</b> for a made-up person, Alex. '
+    +'<a href="#">Take the free quiz to get yours →</a></div>';
+  /* character card */
+  h+='<div class="char-card">'
+    +'<div class="char-avatar">'+state.avatar+'</div>'
+    +'<div class="char-name">'+escapeHtml(state.name)+'</div>'
+    +'<div class="char-class">'+arch.cls+' '+arch.epi+'</div>'
+    +'<div class="char-tag">'+arch.tag+'</div>'
+    +'<div class="char-stats-row">'
+    +'<div class="cs"><b>'+overall+'</b><span>Overall · '+levelTitle(levelOf(overall))+'</span></div>'
+    +'<div class="cs"><b>'+currentXP()+'</b><span>XP earned</span></div>'
+    +'<div class="cs"><b>'+ATTRS[arch.top].icon+'</b><span>Top: '+ATTRS[arch.top].name+'</span></div>'
+    +'</div>'
+    +'<div class="tiny" style="margin-top:16px">Generated '+dateStr+' · 73-item self-report</div>'
+    +'</div>';
+
+  if(!checkPassed){
+    h+='<div class="warn">⚠️ You missed the attention-check question, so some answers may have been given on autopilot. Treat this profile as a rough sketch — retake it when you can answer carefully.</div>';
+  }
+
+  /* radar */
+  h+='<div class="section-title"><span class="si">📊</span><h2>Attribute Map</h2></div>'
+    +'<div class="card"><div class="radar-wrap"><canvas id="radar"></canvas></div>'
+    +'<p class="small muted" style="text-align:center; margin-top:6px">Six composite attributes built from your 21 measured stats. 50 is the scale midpoint, not a grade.</p></div>';
+
+  /* attribute breakdown */
+  h+='<div class="section-title"><span class="si">🧩</span><h2>Stats &amp; Skills</h2></div>';
+  attrOrder.forEach(a=>{
+    const mem=Object.keys(SCALES).filter(k=>SCALES[k].attr===a).sort((x,y)=>scores[y]-scores[x]);
+    h+='<div class="card attr-block">'
+      +'<div class="attr-head"><div class="ah-left"><span class="ai">'+ATTRS[a].icon+'</span><h3>'+ATTRS[a].name+'</h3></div>'
+      +'<span class="lvl-pill" style="background:'+ATTRS[a].color+'">Lv '+levelOf(attrs[a])+' · '+levelTitle(levelOf(attrs[a]))+'</span></div>'
+      +'<p class="small muted" style="margin-bottom:6px">'+ATTRS[a].desc+'</p>';
+    mem.forEach(k=>{
+      h+='<div class="statbar"><div class="sb-row"><span class="sb-name">'+SCALES[k].name
+        +' <span class="tiny" style="font-weight:400">· '+SCALES[k].construct+'</span></span>'
+        +'<span class="sb-val">'+scores[k]+' · Lv '+levelOf(scores[k])+'</span></div>'
+        +'<div class="sb-track"><div class="sb-fill" data-w="'+scores[k]+'" style="background:'+ATTRS[a].color+'"></div></div></div>';
+    });
+    h+='</div>';
+  });
+
+  /* big five nature */
+  h+='<div class="section-title"><span class="si">🧬</span><h2>Your Nature — the Big Five</h2></div><div class="card">';
+  ["open","consc","extra","agree","stab"].forEach(k=>{
+    const pct=scores[k], tt=TRAIT_TEXT[k];
+    h+='<div class="trait-row"><div class="trait-top"><b>'+tt.label+'</b><span>'+bandName(pct)+' · '+pct+'</span></div>'
+      +'<div class="spectrum"><div class="dot" style="left:'+pct+'%"></div></div>'
+      +'<div class="trait-desc">'+tt[band(pct)]+'</div></div>';
+  });
+  h+='<p class="tiny" style="margin-top:12px">Traits are spectrums with trade-offs at both ends — there is no "good" score. Scores reflect your self-view today; traits shift slowly with age, role, and deliberate effort.</p></div>';
+
+  /* strengths */
+  h+='<div class="section-title"><span class="si">🏅</span><h2>Signature Strengths</h2></div><div class="card">';
+  top3.forEach(([k,v],i)=>{
+    h+='<div class="strength"><span class="sicon">'+["🥇","🥈","🥉"][i]+'</span><div>'
+      +'<b>'+SCALES[k].name+' — '+v+' ('+levelTitle(levelOf(v))+')</b>'
+      +'<span>'+SCALES[k].construct+'. Lean on this deliberately: strengths used daily predict engagement and performance better than patched weaknesses.</span>'
+      +'</div></div>';
+  });
+  h+='</div>';
+
+  /* growth quests */
+  h+='<div class="section-title"><span class="si">⚔️</span><h2>Training Quests</h2></div>'
+    +'<p class="small muted" style="margin:-6px 0 14px">Your three lowest stats, each with an evidence-based training protocol. Choose <b>one</b> quest. Make it stick before you start another: the coach below helps you, one quest at a time.</p>';
+  low3.forEach(([k,v])=>{
+    const q=QUESTS[k];
+    h+='<div class="quest" data-k="'+k+'"><div class="quest-head"><span class="qi">'+q.icon+'</span><b>'+q.title+'</b>'
+      +'<span class="badge teal" style="margin-left:auto">'+SCALES[k].name+' · '+v+'</span></div>'
+      +'<p>'+q.why+'</p><ul>';
+    q.steps.forEach(s=>{ h+='<li>'+s+'</li>'; });
+    h+='</ul><div class="qwhy">📎 '+q.anchor+'</div>'
+      +'<button class="pick-btn no-print" onclick="chooseQuest(\''+k+'\')">Choose this quest</button></div>';
+  });
+
+  /* coach handoff */
+  h+='<div class="section-title"><span class="si">🤝</span><h2>Get pushed: your Claude coach</h2></div>'
+    +'<div class="card coach no-print">'
+    +'<p>A quest on a page is easy to ignore. <b>Claude Duet</b>, with the Life Plan coach, messages you first and keeps you on it: one small action a day, one quest at a time. You level up, small wins get celebrated, and your life game lives in an artifact you can open any time.</p>'
+    +'<div class="loop"><div><b>☀️ Morning</b>Today\'s step. No reply needed</div><div><b>🌙 Evening</b>Did you do it? Reply 1, 2 or 3</div><div><b>📈 Sunday</b>Your week and one fix</div></div>'
+    +'<p><b>Add it:</b> in Claude, open Plugins → Add → Add marketplace, type <code>vladshumlin/life-plan</code>, then say <i>Start my Life Plan</i> in Claude Duet. It makes you your own quiz and takes it from there.</p>'
+    +'</div>';
+
+  /* science */
+  h+='<details class="science"><summary>🔬 The science behind this profile</summary><div class="sci-body">'
+    +'<h4>What this measures</h4>'
+    +'<p>21 stats across four research traditions: personality traits (Big Five), motivational resources (grit, self-control, self-efficacy, mindset), practical life skills (aligned with the WEF Future of Jobs 2025 core-skills ranking), and wellbeing (PERMA model, life satisfaction, self-determination).</p>'
+    +'<h4>Instruments the items are modeled on</h4><ul>'
+    +'<li>Mini-IPIP — Donnellan, Oswald, Baird &amp; Lucas (2006), public-domain Big Five measure</li>'
+    +'<li>Short Grit Scale — Duckworth &amp; Quinn (2009)</li>'
+    +'<li>Brief Self-Control Scale — Tangney, Baumeister &amp; Boone (2004)</li>'
+    +'<li>General Self-Efficacy Scale — Schwarzer &amp; Jerusalem (1995)</li>'
+    +'<li>Mindset theory — Dweck (2006)</li>'
+    +'<li>Satisfaction with Life Scale — Diener, Emmons, Larsen &amp; Griffin (1985)</li>'
+    +'<li>PERMA-Profiler — Butler &amp; Kern (2016); Seligman’s wellbeing theory</li>'
+    +'<li>Self-Determination Theory — Deci &amp; Ryan (2000)</li>'
+    +'<li>Skill domains — World Economic Forum, Future of Jobs Report 2025; OECD skills frameworks; Lusardi’s financial-literacy research</li></ul>'
+    +'<h4>How scoring works</h4>'
+    +'<p>Each stat is the mean of its items on a 1–5 scale (reverse-keyed items flipped), rescaled to 0–100. Attributes are means of their member stats. Levels map 0–100 to 1–10. An attention-check item flags careless responding.</p>'
+    +'<h4>Honest limitations</h4>'
+    +'<p>This is a structured self-reflection tool, not a clinical or psychometrically normed assessment: scores are self-reported, compared to the scale midpoint rather than population norms, and shortened scales trade precision for length. It does not diagnose anything. For clinical concerns, see a licensed professional.</p>'
+    +'</div></details>';
+
+  /* actions */
+  h+='<div class="footer-actions no-print">'
+    +(IN_ARTIFACT?'':'<button class="btn btn-primary" onclick="window.print()">🖨️ Save as PDF</button>'
+      +'<button class="btn btn-ghost" onclick="downloadJSON()">⬇️ Download data (JSON)</button>')
+    +'<button class="btn btn-ghost" onclick="copySummary()">📋 Copy summary</button>'
+    +'<button class="btn btn-ghost" onclick="App.restart()">↺ New run</button>'
+    +'</div>'
+    +'<p class="tiny" style="text-align:center; margin-top:18px">Retake the Life Plan quiz every 3–6 months to watch your character evolve. Your data never leaves this device.</p>';
+
+  $("resultsRoot").innerHTML=h;
+  drawRadar($("radar"), attrs);
+  requestAnimationFrame(()=>{ requestAnimationFrame(()=>{
+    document.querySelectorAll(".sb-fill").forEach(el=>{ el.style.width=el.dataset.w+"%"; });
+  });});
+  window._results={scores, attrs, arch, overall, low3, top3};
+  if(!state.quest || !QUESTS[state.quest]) state.quest=low3[0][0];
+  if(!state.intensity) state.intensity="firm";
+  markQuest();
+}
+
+function markQuest(){
+  document.querySelectorAll(".quest[data-k]").forEach(el=>{
+    const on=el.dataset.k===state.quest;
+    el.classList.toggle("chosen",on);
+    const b=el.querySelector(".pick-btn"); if(b) b.textContent=on?"✓ Your quest":"Choose this quest";
+  });
+  const cq=$("coachQuest");
+  if(cq) cq.textContent=QUESTS[state.quest].icon+" "+QUESTS[state.quest].title+" ("+SCALES[state.quest].name+")";
+}
+function chooseQuest(k){ state.quest=k; save(); markQuest(); toast("Quest locked: "+QUESTS[k].title); }
+window.chooseQuest=chooseQuest;
+function setIntensity(v){ state.intensity=v; save(); }
+window.setIntensity=setIntensity;
+
+/* The <life-plan> block the coach reads. skills/life-plan-coach/pages/quiz.html saves the same block (scripts/test-score.mjs checks). Keep the format stable. */
+function kickoffText(){
+  const r=window._results, k=state.quest, q=QUESTS[k];
+  const name=s=>SCALES[s].name;
+  const fmt=list=>list.map(([s,v])=>name(s)+" "+v).join(", ");
+  const all=Object.keys(SCALES).map(s=>name(s)+" "+r.scores[s]).join(", ");
+  const retest=ITEMS.filter(it=>it.s===k).map((it,i)=>(i+1)+". "+it.t+(it.r?" (R)":"")).join("\n");
+  return '<life-plan v="'+APP_VERSION+'" date="'+new Date().toISOString().slice(0,10)+'">\n'
+    +"hero: "+state.name+" "+state.avatar+" · "+r.arch.cls+" "+r.arch.epi+" · overall "+r.overall+"/100\n"
+    +"intensity: "+(state.intensity||"firm")+"\n"
+    +"quest: "+k+" · "+q.title+" · "+name(k)+" "+r.scores[k]+"/100\n"
+    +"why: "+q.why+"\n"
+    +"steps:\n"+q.steps.map((s,i)=>(i+1)+". "+s).join("\n")+"\n"
+    +"evidence: "+q.anchor+"\n"
+    +"lowest: "+fmt(r.low3)+"\n"
+    +"top: "+fmt(r.top3)+"\n"
+    +"all: "+all+"\n"
+    +"retest (boss fight, after step 3):\n"+retest+"\n"
+    +"</life-plan>";
+}
+function fallbackCopy(t,done){
+  const ta=document.createElement("textarea"); ta.value=t; ta.style.position="fixed"; ta.style.opacity="0";
+  document.body.appendChild(ta); ta.select();
+  let ok=false; try{ ok=document.execCommand("copy"); }catch(e){}
+  ta.remove();
+  if(ok) done(); else showCopyBox(t);
+}
+function showCopyBox(t){
+  const box=document.createElement("div"); box.className="copybox";
+  box.innerHTML='<div class="card"><b>Copy this text</b><p class="small muted">Select all, then copy.</p><textarea readonly></textarea><button class="btn btn-primary">Done</button></div>';
+  const ta=box.querySelector("textarea"); ta.value=t;
+  box.querySelector("button").onclick=()=>box.remove();
+  document.body.appendChild(box); ta.focus(); ta.select();
+}
+window.kickoffText=kickoffText;
+
+function escapeHtml(s){ return s.replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+function downloadJSON(){
+  const r=window._results;
+  const data={
+    app:"Life Plan", version:APP_VERSION, generated:new Date().toISOString(),
+    quest:{key:state.quest, title:QUESTS[state.quest].title, stat:SCALES[state.quest].name, steps:QUESTS[state.quest].steps}, intensity:state.intensity||"firm",
+    character:{name:state.name, avatar:state.avatar, archetype:r.arch.cls+" "+r.arch.epi, overallLevel:levelOf(r.overall)},
+    attributes:Object.fromEntries(Object.keys(ATTRS).map(a=>[ATTRS[a].name, r.attrs[a]])),
+    stats:Object.fromEntries(Object.keys(SCALES).map(k=>[SCALES[k].name, {score:r.scores[k], level:levelOf(r.scores[k]), construct:SCALES[k].construct}])),
+    answers:ITEMS.map((it,i)=>({item:it.t, scale:it.s, reverse:!!it.r, response:state.answers[i]}))
+  };
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download="life-plan-"+state.name.toLowerCase().replace(/[^a-z0-9]+/g,"-")+".json";
+  a.click(); URL.revokeObjectURL(a.href);
+  toast("Data downloaded");
+}
+window.downloadJSON=downloadJSON;
+
+function copySummary(){
+  const r=window._results;
+  let s="Life Plan — "+state.name+"\n"+r.arch.cls+" "+r.arch.epi+" · Level "+levelOf(r.overall)+" ("+levelTitle(levelOf(r.overall))+")\n\nAttributes:\n";
+  Object.keys(ATTRS).forEach(a=>{ s+=ATTRS[a].icon+" "+ATTRS[a].name+": "+r.attrs[a]+" (Lv "+levelOf(r.attrs[a])+")\n"; });
+  const sorted=Object.entries(r.scores).sort((x,y)=>y[1]-x[1]);
+  s+="\nTop stats: "+sorted.slice(0,3).map(([k,v])=>SCALES[k].name+" "+v).join(", ");
+  s+="\nTraining next: "+sorted.slice(-3).map(([k,v])=>SCALES[k].name+" "+v).join(", ");
+  s+="\nMy current quest: "+QUESTS[state.quest].icon+" "+QUESTS[state.quest].title;
+  const done=()=>toast("Summary copied");
+  if(navigator.clipboard&&window.isSecureContext) navigator.clipboard.writeText(s).then(done,()=>fallbackCopy(s,done));
+  else fallbackCopy(s,done);
+}
+window.copySummary=copySummary;
+
+/* example profile: target 0–100 per stat, turned back into 1–5 answers */
+function exampleState(){
+  const target={open:80, consc:50, extra:45, agree:78, stab:50, grit:44, selfctl:31, effic:63, mindset:81,
+    think:72, create:75, comm:60, lead:50, money:41, vital:38, learn:78, satis:60, purpose:63, bonds:75, posit:63, auton:66};
+  const answers=ITEMS.map(()=>3);
+  for(const k in target){
+    const idx=[]; ITEMS.forEach((it,i)=>{ if(it.s===k) idx.push(i); });
+    const mean=1+4*target[k]/100, base=Math.floor(mean), up=Math.round((mean-base)*idx.length);
+    idx.forEach((i,j)=>{ const v=Math.min(5, base+(j<up?1:0)); answers[i]=ITEMS[i].r?rev(v):v; });
+  }
+  answers[ITEMS.findIndex(it=>it.s==="check")]=4;
+  return {name:"Alex", avatar:"🦊", order:ITEMS.map((_,i)=>i), answers, pos:TOTAL, done:true, ts:Date.now(), intensity:"firm"};
+}
+function route(){
+  if(location.hash==="#example"){ EXAMPLE=true; state=exampleState(); renderResults(); show("s-results"); }
+  else if(EXAMPLE){ EXAMPLE=false; state=null; show("s-welcome"); }
+}
+window.addEventListener("hashchange", route);
+route();
+/*__LOGIC_END__*/
+</script>
+</body>
+</html>

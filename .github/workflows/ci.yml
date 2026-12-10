@@ -1,0 +1,75 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0  # the build pins the page links to the commit that holds them
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Generated files are up to date
+        run: |
+          node scripts/build-skill.mjs
+          if [ -n "$(git status --porcelain -- skills docs/figures/src)" ]; then
+            git status --short -- skills docs/figures/src
+            echo "::error::Run 'node scripts/build-skill.mjs' and commit the result."
+            exit 1
+          fi
+      - name: Page scripts parse
+        run: |
+          node -e '
+            const fs = require("fs");
+            const pages = [["index.html", fs.readFileSync("index.html", "utf8")]];
+            for (const d of fs.readdirSync("skills")) {
+              for (const f of ["quiz.html", "life-game.html"]) {
+                const p = `skills/${d}/pages/${f}`;
+                pages.push([p, fs.readFileSync(p, "utf8")]);
+              }
+            }
+            for (const [p, h] of pages) {
+              const scripts = [...h.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+              if (!scripts.length) throw new Error(`${p}: no inline script`);
+              scripts.forEach((js) => new Function(js));
+              console.log(p, "script OK");
+            }'
+      - name: Skill matches index.html (quiz page, scoring key, quests)
+        run: node scripts/test-score.mjs
+      - name: Skill metadata is valid
+        run: |
+          node -e '
+            const fs = require("fs"), path = require("path");
+            const dir = fs.readdirSync("skills").find(d => d.endsWith("-coach"));
+            const s = fs.readFileSync(path.join("skills", dir, "SKILL.md"), "utf8");
+            const fm = s.match(/^---\n([\s\S]*?)\n---\n/)[1];
+            const name = fm.match(/^name: (.+)$/m)[1], desc = fm.match(/^description: (.+)$/m)[1];
+            if (name !== dir) throw new Error(`name ${name} != folder ${dir}`);
+            if (desc.length > 1024) throw new Error("description over 1024 chars");
+            if (/[<>]/.test(desc)) throw new Error("description must not contain < or >");
+            const files = fs.readdirSync(path.join("skills", dir)).filter((f) => f !== ".DS_Store").sort().join();
+            if (files !== "SKILL.md,pages") throw new Error(`skills/${dir} must hold only SKILL.md and pages/, found: ${files}`);
+            const pages = fs.readdirSync(path.join("skills", dir, "pages")).filter((f) => f !== ".DS_Store").sort().join();
+            if (pages !== "life-game.html,quiz.html") throw new Error(`skills/${dir}/pages must hold only quiz.html and life-game.html, found: ${pages}`);
+            console.log("skill", name, "OK");'
+      - name: Plugin manifests are valid JSON and versions match
+        run: |
+          node -e '
+            const fs = require("fs");
+            const p = JSON.parse(fs.readFileSync(".claude-plugin/plugin.json", "utf8"));
+            const m = JSON.parse(fs.readFileSync(".claude-plugin/marketplace.json", "utf8"));
+            const entry = m.plugins.find(x => x.name === p.name);
+            if (!entry) throw new Error("plugin missing from marketplace.json");
+            if (entry.version !== p.version) throw new Error(`version mismatch: ${entry.version} vs ${p.version}`);
+            for (const s of p.skills) if (!fs.existsSync(s + "/SKILL.md")) throw new Error("missing " + s);
+            console.log("plugin", p.name, p.version, "OK");'

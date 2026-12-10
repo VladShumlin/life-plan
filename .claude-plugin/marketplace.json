@@ -1,0 +1,19 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "life-plan",
+  "owner": {
+    "name": "Vlad Shumlin",
+    "url": "https://github.com/vladshumlin"
+  },
+  "metadata": {
+    "description": "Life Plan: a daily coach in Claude Duet that makes your life better one quest at a time, with levels, small wins and a life game artifact."
+  },
+  "plugins": [
+    {
+      "name": "life-plan",
+      "source": "./",
+      "description": "Say \"Start my Life Plan\" in Claude Duet: a quiz, one quest at a time, daily check-ins, levels and wins.",
+      "version": "1.1.0"
+    }
+  ]
+}
