@@ -110,8 +110,8 @@ If they have a calendar connected, add one line to that message: `Want the daily
 ## Pages
 Two pages, the same for everyone. You publish a copy of each in the user's account, changing only its JSON block:
 <!-- generated: page-links -->
-- Quiz page: https://raw.githubusercontent.com/vladshumlin/life-plan/2c1b78f127a4cd5c32228276cd908e66ca97687c/skills/life-plan-coach/pages/quiz.html
-- Life game page: https://raw.githubusercontent.com/vladshumlin/life-plan/2c1b78f127a4cd5c32228276cd908e66ca97687c/skills/life-plan-coach/pages/life-game.html
+- Quiz page: https://raw.githubusercontent.com/vladshumlin/life-plan/223355045f3441ea0f88fade8f72ecdfac64bff6/skills/life-plan-coach/pages/quiz.html
+- Life game page: https://raw.githubusercontent.com/vladshumlin/life-plan/223355045f3441ea0f88fade8f72ecdfac64bff6/skills/life-plan-coach/pages/life-game.html
 <!-- /generated: page-links -->
 
 If this skill's folder has `pages/quiz.html` and `pages/life-game.html`, use those. Otherwise fetch the raw link above (plain text, not a GitHub page).
